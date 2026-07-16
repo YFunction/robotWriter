@@ -1,0 +1,23 @@
+# pyproject.toml — pytest 配置
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-v",
+    "--tb=short",
+    "--strict-markers",
+    "--disable-warnings",
+]
+markers = [
+    "slow: 慢速测试 (需要额外时间)",
+    "hardware: 需要真实硬件 (DexArm、手写板)",
+    "network: 需要网络连接",
+    "gpu: 需要 GPU / torch",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+timeout = 60

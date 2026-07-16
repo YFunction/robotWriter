@@ -1,0 +1,50 @@
+{
+    "host": "0.0.0.0",
+    "port": 8080,
+    "debug": false,
+    "write_root": "../write",
+    "facewrite_root": "../faceWrite",
+    "output_dir": "./outputs",
+    "upload_dir": "./uploads",
+    "gcode": {
+        "scale": 1.0,
+        "origin_x": 0.0,
+        "origin_y": 0.0,
+        "safe_z": 5.0,
+        "surface_z": 0.0,
+        "max_depth": -2.0,
+        "feed_rate": 1000,
+        "travel_feed": 3000,
+        "work_height": 0.0,
+        "base_size_mm": 100.0
+    },
+    "robot": {
+        "baud_rate": 115200,
+        "connect_timeout": 10.0,
+        "command_delay": 0.05,
+        "default_feedrate": 3000,
+        "default_port": "/dev/ttyUSB0"
+    },
+    "face": {
+        "machine_width": 100,
+        "machine_height": 100,
+        "safe_z": 10,
+        "work_z": 0,
+        "feedrate": 1500,
+        "plunge_rate": 1000,
+        "min_contour_area": 2,
+        "simplify_epsilon": 0.005,
+        "sketch_method": "pencil"
+    },
+    "calligraphy": {
+        "lstm_model": "new_train_phase_2",
+        "rl_model": null,
+        "tool": "brush",
+        "alpha": 0.04,
+        "use_z_variation": true,
+        "inner_radius": 230.0,
+        "outer_radius": 380.0,
+        "auto_fit": true,
+        "merge_threshold": 15.0
+    }
+}

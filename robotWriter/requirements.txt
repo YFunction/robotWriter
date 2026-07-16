@@ -1,0 +1,30 @@
+# robotWriter 统一平台依赖
+# =============================
+
+# Web 框架
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+python-multipart>=0.0.6
+websockets>=12.0
+
+# 图像处理
+opencv-python>=4.8.0
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# 机器人控制
+pyserial>=3.5
+
+# 深度学习 (faceWrite 依赖)
+torch>=2.0.0
+torchvision>=0.15.0
+mediapipe>=0.10.0
+scipy>=1.10.0
+
+# GUI (桌面版保留)
+PyQt5>=5.15.0
+
+# 书法流水线依赖 (需要单独 conda 环境)
+# - TensorFlow 1.x (seq_extract)
+# - Tianshou + Gymnasium (rl_finetune)
+# 详见 write/README.md

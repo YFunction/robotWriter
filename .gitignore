@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Conda
+.pixi/
+
+# Test / coverage
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.pytest_cache/
+*.cover
+
+# Logs
+*.log
+pip-log.txt
+
+# Environment files (may contain secrets)
+.env
+.env.local
+.env.*.local
+
+# Outputs (runtime generated)
+robotWriter/outputs/
+robotWriter/uploads/*
+!robotWriter/uploads/.gitkeep
+
+# Temp files
+*.tmp
+*.temp

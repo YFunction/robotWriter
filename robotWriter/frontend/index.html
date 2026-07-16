@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>机器人书法平台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Liu+Jian+Mao+Cao&family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&family=ZCOOL+XiaoWei&family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@300;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="ink-bg-layer">
+    <div class="ink-mountain ink-mountain--far"></div>
+    <div class="ink-mountain ink-mountain--mid"></div>
+    <div class="ink-mountain ink-mountain--near"></div>
+</div>
+
+<header class="header">
+    <div class="header-left">
+        <h1 class="main-title font-calligraphy-cao">机器人书法</h1>
+        <span class="sub-title font-calligraphy-xing">三模合一 · 数控机械臂</span>
+    </div>
+    <div class="header-right">
+        <div class="status-row">
+            <span class="status-item"><i class="status-dot" id="cameraDot"></i><span class="font-body-kai" id="cameraLabel">摄像头</span></span>
+            <span class="status-divider">|</span>
+            <span class="status-item"><i class="status-dot" id="robotStatusDot"></i><span class="font-body-kai" id="robotStatusLabel">未连接</span></span>
+            <span class="status-divider">|</span>
+            <span class="status-item font-body-kai">流式 <span id="streamStatus">关</span></span>
+            <span class="status-divider">|</span>
+            <span class="status-item font-body-kai" id="calliStatus">就绪</span>
+        </div>
+    </div>
+</header>
+
+<nav class="tab-nav">
+    <div class="tab-scroll">
+        <button class="tab-btn active" data-tab="face">
+            <span class="tab-label font-calligraphy-xing">人脸素描</span>
+            <span class="tab-sub font-body-kai">照片 → 素描 → G-code</span>
+        </button>
+        <button class="tab-btn" data-tab="calli">
+            <span class="tab-label font-calligraphy-xing">书法轨迹</span>
+            <span class="tab-sub font-body-kai">图片 → AI提取 → G-code</span>
+        </button>
+        <button class="tab-btn" data-tab="text">
+            <span class="tab-label font-calligraphy-xing">文字绘</span>
+            <span class="tab-sub font-body-kai">汉字输入 → 字体渲染 → G-code</span>
+        </button>
+        <button class="tab-btn" data-tab="poems">
+            <span class="tab-label font-calligraphy-xing">名句</span>
+            <span class="tab-sub font-body-kai">经典名句 → 一键书写</span>
+        </button>
+        <button class="tab-btn" data-tab="draw">
+            <span class="tab-label font-calligraphy-xing">手写板</span>
+            <span class="tab-sub font-body-kai">实时书写 → 机械臂</span>
+        </button>
+    </div>
+    <div class="tab-ink-line"></div>
+</nav>
+
+<div class="main-container">
+    <aside class="panel panel-left">
+        <!-- ===== 人脸素描 Tab ===== -->
+        <div class="tab-content active" id="tab-face">
+            <h3 class="panel-title font-calligraphy-xing"><span class="title-ink-dot"></span>人脸素描</h3>
+            <p class="panel-desc font-body-kai">上传照片或摄像头拍照 → AI生成素描 → 导出雕刻轨迹</p>
+
+            <!-- 摄像头 -->
+            <div class="camera-box" id="cameraBox">
+                <!-- 服务器摄像头流 -->
+                <img id="cameraStream" src="" alt="摄像头画面" style="display:none;width:100%;border-radius:4px">
+                <!-- 本地摄像头 -->
+                <video id="localCamera" autoplay playsinline muted style="display:none;width:100%;border-radius:4px"></video>
+                <canvas id="localCameraCanvas" style="display:none"></canvas>
+                <div class="camera-off" id="cameraOff">
+                    <p class="font-body-kai">摄像头未开启</p>
+                </div>
+                <div class="btn-row" style="margin-top:6px;flex-wrap:wrap;gap:4px">
+                    <button class="btn btn-ink--light btn-sm" onclick="cameraToggle()" id="btnCameraToggle">打开摄像头</button>
+                    <button class="btn btn-ink btn-sm" onclick="cameraCapture()" id="btnCameraCapture" style="display:none">拍照</button>
+                    <span id="cameraSourceToggle" style="display:none;white-space:nowrap">
+                        <button class="btn btn-ink--light btn-xs camera-src-btn active" data-src="server" onclick="cameraSourceSwitch('server')">服务器</button>
+                        <button class="btn btn-ink--light btn-xs camera-src-btn" data-src="local" onclick="cameraSourceSwitch('local')">本机</button>
+                    </span>
+                </div>
+            </div>
+
+            <!-- 上传区 -->
+            <div class="upload-zone" id="faceUploadZone" style="margin-top:10px">
+                <div class="upload-zone__inner">
+                    <p class="font-calligraphy-xing upload-title">点击或拖拽上传照片</p>
+                    <p class="font-body-kai upload-hint">支持 JPG / PNG，建议正面清晰照</p>
+                </div>
+            </div>
+            <input type="file" id="faceFileInput" accept="image/*" hidden>
+
+            <button class="btn btn-ink btn-block" onclick="document.getElementById('faceFileInput').click()">
+                <span class="font-calligraphy-xing">选择照片文件</span>
+            </button>
+
+            <!-- 背景替换开关 -->
+            <label class="setting-row" style="margin-top:8px;cursor:pointer;display:flex;align-items:center;gap:8px">
+                <input type="checkbox" id="faceBgRemoval" checked style="width:16px;height:16px;cursor:pointer">
+                <span class="font-body-kai">替换背景为纯白色（减少杂线干扰）</span>
+            </label>
+
+            <div class="preview-card">
+                <div class="preview-card__label font-body-kai">检测到的人脸</div>
+                <div class="preview-card__body" id="faceCropPreview">
+                    <span class="font-body-kai empty-text">等待上传…</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 书法轨迹 Tab ===== -->
+        <div class="tab-content" id="tab-calli">
+            <h3 class="panel-title font-calligraphy-xing"><span class="title-ink-dot"></span>书法轨迹</h3>
+            <p class="panel-desc font-body-kai">上传书法图片 → AI提取笔画轨迹 → RL优化 → 生成G-code</p>
+            <div class="upload-zone" id="calliUploadZone">
+                <div class="upload-zone__inner">
+                    <p class="font-calligraphy-xing upload-title">上传书法图片</p>
+                    <p class="font-body-kai upload-hint">白底黑字的汉字或书法作品</p>
+                </div>
+            </div>
+            <input type="file" id="calliFileInput" accept="image/*" hidden>
+            <div class="form-item"><label class="form-label font-body-kai">图片路径</label><input type="text" id="calliImagePath" class="ink-input" placeholder="上传后自动填充" readonly></div>
+            <div class="form-item"><label class="form-label font-body-kai">笔刷类型</label><select id="calliTool" class="ink-input"><option value="brush">毛笔</option><option value="ellipse">椭圆</option><option value="marker">马克笔</option></select></div>
+            <div class="form-item"><label class="form-label font-body-kai">缩放比例 (alpha)</label><input type="number" id="calliAlpha" class="ink-input" value="0.04" step="0.01" min="0.01" max="0.2"></div>
+            <button class="btn btn-ink btn-block" onclick="calliRun()" id="btnCalliRun"><span class="font-calligraphy-xing">开始运行流水线</span></button>
+            <div id="calliProgress" class="progress-wrap" style="display:none"><div class="progress-ink"><div class="progress-ink__fill"></div></div><p class="font-body-kai progress-text">AI 处理中…</p></div>
+        </div>
+
+        <!-- ===== 文字绘 Tab ===== -->
+        <div class="tab-content" id="tab-text">
+            <h3 class="panel-title font-calligraphy-xing"><span class="title-ink-dot"></span>文字绘</h3>
+            <p class="panel-desc font-body-kai">输入汉字 → 选择字体 → 生成雕刻轨迹</p>
+
+            <!-- 字体选择 -->
+            <div class="form-item">
+                <label class="form-label font-body-kai">选择字体</label>
+                <select id="textFont" class="ink-input" onchange="textFontChanged()">
+                    <option value="">-- 选择字体 --</option>
+                </select>
+            </div>
+
+            <!-- 字体预览卡片 -->
+            <div class="preview-card" id="fontPreviewCard" style="display:none">
+                <div class="preview-card__label font-body-kai">字体预览</div>
+                <div class="preview-card__body" id="fontPreviewBody">
+                    <span class="font-body-kai empty-text">选择字体后显示预览</span>
+                </div>
+            </div>
+
+            <!-- 文字输入 -->
+            <div class="form-item">
+                <label class="form-label font-body-kai">输入文字</label>
+                <textarea id="textInput" class="ink-input" rows="3" placeholder="输入要绘制的汉字，如：永、龙、书法…" style="resize:vertical;font-size:1.1em;line-height:1.6;"></textarea>
+            </div>
+
+            <!-- 参数设置 -->
+            <div class="form-item">
+                <label class="form-label font-body-kai">工作宽度 (mm)</label>
+                <input type="number" id="textMachineW" class="ink-input" value="100" step="1" min="10" max="500">
+            </div>
+            <div class="form-item">
+                <label class="form-label font-body-kai">工作高度 (mm)</label>
+                <input type="number" id="textMachineH" class="ink-input" value="100" step="1" min="10" max="500">
+            </div>
+            <div class="form-item">
+                <label class="form-label font-body-kai">进给速度 (mm/min)</label>
+                <input type="number" id="textFeedrate" class="ink-input" value="1500" step="100" min="100" max="10000">
+            </div>
+
+            <button class="btn btn-ink btn-block" onclick="textGenerate()" id="btnTextGenerate">
+                <span class="font-calligraphy-xing">生成 G-code</span>
+            </button>
+            <div id="textProgress" class="progress-wrap" style="display:none">
+                <div class="progress-ink"><div class="progress-ink__fill"></div></div>
+                <p class="font-body-kai progress-text">渲染中…</p>
+            </div>
+        </div>
+
+        <!-- ===== 名句 Tab ===== -->
+        <div class="tab-content" id="tab-poems">
+            <h3 class="panel-title font-calligraphy-xing"><span class="title-ink-dot"></span>千古名句</h3>
+            <p class="panel-desc font-body-kai">精选百条经典名句 · 选字体 → 预览 → 一键书写</p>
+
+            <!-- 搜索 -->
+            <div class="form-item">
+                <input type="text" id="poemSearch" class="ink-input" placeholder="搜索诗名、作者…" oninput="poemSearchDebounce()" style="font-size:0.9em;">
+            </div>
+
+            <!-- 分类筛选 -->
+            <div class="form-item">
+                <select id="poemCategory" class="ink-input" onchange="poemLoadList()">
+                    <option value="">全部</option>
+                </select>
+            </div>
+
+            <!-- 字体选择 -->
+            <div class="form-item">
+                <label class="form-label font-body-kai">书写字体</label>
+                <select id="poemFont" class="ink-input" onchange="poemFontChanged()">
+                    <option value="">-- 选择字体 --</option>
+                </select>
+            </div>
+
+            <!-- 诗词列表 -->
+            <div class="poem-list-wrap" id="poemListWrap">
+                <div class="font-body-kai empty-text" style="padding:20px;text-align:center;">加载中…</div>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+                <button class="btn btn-ink--light btn-sm" id="poemPrevBtn" onclick="poemPage(-1)" disabled>◀ 上一页</button>
+                <span class="font-body-kai" id="poemPageInfo" style="font-size:0.75em;color:var(--ink-dan);line-height:2;">第1页</span>
+                <button class="btn btn-ink--light btn-sm" id="poemNextBtn" onclick="poemPage(1)">下一页 ▶</button>
+            </div>
+
+            <!-- 操作按钮 -->
+            <button class="btn btn-ink btn-block" onclick="poemPreview()" id="btnPoemPreview" disabled>
+                <span class="font-calligraphy-xing">预览名句</span>
+            </button>
+            <button class="btn btn-seal btn-block" onclick="poemGenerate()" id="btnPoemGenerate" disabled>
+                <span class="font-calligraphy-xing">生成 G-code 并书写</span>
+            </button>
+            <div id="poemProgress" class="progress-wrap" style="display:none">
+                <div class="progress-ink"><div class="progress-ink__fill"></div></div>
+                <p class="font-body-kai progress-text">渲染中…</p>
+            </div>
+        </div>
+
+        <!-- ===== 手写板 Tab ===== -->
+        <div class="tab-content" id="tab-draw">
+            <h3 class="panel-title font-calligraphy-xing"><span class="title-ink-dot"></span>手写板</h3>
+            <p class="panel-desc font-body-kai">在画布上书写，压感控制雕刻深度，可实时驱动机械臂</p>
+            <div class="btn-row"><button class="btn btn-ink--light" onclick="drawClear()"><span class="font-calligraphy-xing">清空</span></button><button class="btn btn-ink--light" onclick="drawUndo()"><span class="font-calligraphy-xing">撤销</span></button></div>
+            <button class="btn btn-ink btn-block" onclick="drawGenerateGCode()"><span class="font-calligraphy-xing">生成 G-code</span></button>
+            <button class="btn btn-seal btn-block" id="btnStream" onclick="drawToggleStreaming()"><span class="font-calligraphy-xing">开始实时传输</span></button>
+            <div class="form-item"><label class="form-label font-body-kai">笔压灵敏度</label><div class="range-row"><span class="font-body-kai range-label">轻</span><input type="range" min="0" max="100" value="50" class="ink-range"><span class="font-body-kai range-label">重</span></div></div>
+            <p class="hint-text font-body-kai">用触控笔或鼠标在中间画布上书写</p>
+        </div>
+    </aside>
+
+    <main class="panel-center">
+        <div class="paper-texture"></div>
+        <div class="center-content active" id="center-face">
+            <div id="facePreview" class="center-empty"><p class="font-calligraphy-cao center-empty__title">人脸素描</p><p class="font-body-kai center-empty__desc">上传照片后，此处显示生成的素描</p></div>
+        </div>
+        <div class="center-content" id="center-calli">
+            <div id="calliPreview" class="center-empty"><p class="font-calligraphy-cao center-empty__title">书法轨迹</p><p class="font-body-kai center-empty__desc">上传书法图片并运行流水线后显示结果</p></div>
+        </div>
+        <div class="center-content" id="center-text">
+            <div id="textPreview" class="center-empty">
+                <p class="font-calligraphy-cao center-empty__title">文字绘</p>
+                <p class="font-body-kai center-empty__desc">输入汉字并选择字体后，此处显示渲染预览</p>
+            </div>
+        </div>
+        <div class="center-content" id="center-poems">
+            <div id="poemCenter" class="center-empty">
+                <p class="font-calligraphy-cao center-empty__title">千古名句</p>
+                <p class="font-body-kai center-empty__desc">选择一句经典 → 预览效果 → 一键生成书写轨迹</p>
+            </div>
+        </div>
+        <div class="center-content" id="center-draw">
+            <div class="canvas-wrapper">
+                <canvas id="drawCanvas" width="800" height="800"></canvas>
+                <div class="canvas-mark canvas-mark--tl"></div><div class="canvas-mark canvas-mark--tr"></div>
+                <div class="canvas-mark canvas-mark--bl"></div><div class="canvas-mark canvas-mark--br"></div>
+            </div>
+        </div>
+    </main>
+
+    <aside class="panel panel-right">
+        <!-- 机器人控制 -->
+        <div class="folio folio--open">
+            <div class="folio__header" onclick="toggleFolio(this)"><span class="font-calligraphy-xing">机器人控制</span><span class="folio__arrow">▼</span></div>
+            <div class="folio__body" id="robotControlBody">
+                <!-- 校准/连接锁定提示 -->
+                <div class="lock-banner" id="lockBanner">
+                    <div class="lock-banner__text font-body-kai" id="lockBannerText">请先连接机械臂</div>
+                </div>
+                <div class="form-item"><label class="form-label font-body-kai">串口</label><div class="input-row"><select id="robotPort" class="ink-input flex-1"><option value="">— 选择串口 —</option></select><button class="btn btn-ink--light btn-sm" onclick="refreshPorts()">刷新</button></div></div>
+                <div class="btn-row"><button class="btn btn-ink btn-sm" id="btnConnect" onclick="robotConnect()">连接</button><button class="btn btn-ink--light btn-sm" id="btnDisconnect" onclick="robotDisconnect()">断开</button></div>
+                <div class="btn-row robot-ctl-group"><button class="btn btn-ink--light btn-sm robot-ctl" id="btnHome" onclick="robotHome()">回零</button><button class="btn btn-seal btn-sm robot-ctl" id="btnEstop" onclick="robotEstop()">急停</button></div>
+                <div class="form-item">
+                    <label class="form-label font-body-kai">步进距离</label>
+                    <select id="stepDistance" class="ink-input robot-ctl" onchange="updateStepDisplay()">
+                        <option value="0.1">0.1 mm（微调）</option>
+                        <option value="0.5">0.5 mm</option>
+                        <option value="1">1 mm</option>
+                        <option value="5" selected>5 mm（默认）</option>
+                        <option value="10">10 mm</option>
+                        <option value="20">20 mm</option>
+                        <option value="50">50 mm（快速）</option>
+                    </select>
+                </div>
+                <div class="dpad robot-ctl-group">
+                    <button class="dpad__btn dpad__btn--up robot-ctl" onclick="robotStep(0,1,0)"><small>Y+</small></button>
+                    <button class="dpad__btn dpad__btn--left robot-ctl" onclick="robotStep(-1,0,0)"><small>X-</small></button>
+                    <button class="dpad__btn dpad__btn--center font-body-kai" id="stepDisplay">5mm</button>
+                    <button class="dpad__btn dpad__btn--right robot-ctl" onclick="robotStep(1,0,0)"><small>X+</small></button>
+                    <button class="dpad__btn dpad__btn--down robot-ctl" onclick="robotStep(0,-1,0)"><small>Y-</small></button>
+                    <button class="dpad__btn dpad__btn--zup robot-ctl" onclick="robotStep(0,0,1)">Z+</button>
+                    <button class="dpad__btn dpad__btn--zdn robot-ctl" onclick="robotStep(0,0,-1)">Z-</button>
+                </div>
+                <div class="form-item"><label class="form-label font-body-kai">纸面高度 (mm)</label><div class="input-row"><input type="number" id="workHeightInput" class="ink-input robot-ctl" value="0" step="0.1"><button class="btn btn-ink--light btn-sm robot-ctl" id="btnSetWorkHeight" onclick="robotSetWorkHeight()">设定</button></div></div>
+                <button class="btn btn-ink--light btn-block btn-sm robot-ctl" id="btnSetOrigin" onclick="robotSetOrigin()">设当前为原点</button>
+            </div>
+        </div>
+        <!-- G-code 设置 -->
+        <div class="folio">
+            <div class="folio__header" onclick="toggleFolio(this)"><span class="font-calligraphy-xing">G-code 设置</span><span class="folio__arrow">▼</span></div>
+            <div class="folio__body">
+                <div class="form-item"><label class="form-label font-body-kai">X 原点偏移 (mm)</label><input type="number" id="gcodeOriginX" class="ink-input" value="0" step="1"></div>
+                <div class="form-item"><label class="form-label font-body-kai">Y 原点偏移 (mm)</label><input type="number" id="gcodeOriginY" class="ink-input" value="0" step="1"></div>
+                <div class="form-item"><label class="form-label font-body-kai">缩放比例</label><input type="number" id="gcodeScale" class="ink-input" value="1.0" step="0.1" min="0.1" max="5"></div>
+                <div class="form-item"><label class="form-label font-body-kai">安全高度 Z (mm)</label><input type="number" id="gcodeSafeZ" class="ink-input" value="5" step="0.5"></div>
+                <div class="form-item"><label class="form-label font-body-kai">雕刻深度 Z (mm)</label><input type="number" id="gcodeMaxDepth" class="ink-input" value="-2" step="0.5"></div>
+                <div class="form-item"><label class="form-label font-body-kai">进给速度 (mm/min)</label><input type="number" id="gcodeFeedrate" class="ink-input" value="1000" step="100"></div>
+                <button class="btn btn-ink--light btn-block btn-sm" onclick="applyGCodeSettings()">应用设置</button>
+            </div>
+        </div>
+        <!-- G-code 输出 -->
+        <div class="folio folio--open">
+            <div class="folio__header" onclick="toggleFolio(this)"><span class="font-calligraphy-xing">G-code 输出</span><span class="folio__arrow">▼</span></div>
+            <div class="folio__body">
+                <div id="gcodeStats" class="stats-text font-body-kai">0 行 · 0 字符</div>
+                <pre id="gcodeDisplay" class="gcode-scroll">等待生成…</pre>
+                <div class="btn-row"><button class="btn btn-ink btn-sm" onclick="downloadGCode()">下载</button><button class="btn btn-seal btn-sm robot-ctl" id="btnExecute" onclick="robotExecuteGCode()">执行</button></div>
+            </div>
+        </div>
+        <!-- 串口日志 -->
+        <div class="folio folio--open">
+            <div class="folio__header" onclick="toggleFolio(this)"><span class="font-calligraphy-xing">串口日志</span><span class="folio__arrow">▼</span></div>
+            <div class="folio__body">
+                <div class="input-row" style="margin-bottom:6px">
+                    <input type="text" id="gcodeCmdInput" class="ink-input flex-1" placeholder="输入 GCode 指令，如 G0 X10 Y10" onkeydown="if(event.key==='Enter')gcodeSendCmd()">
+                    <button class="btn btn-ink btn-sm" onclick="gcodeSendCmd()" style="flex-shrink:0">发送</button>
+                </div>
+                <div class="log-scroll" id="logPanel"><div class="font-body-kai empty-text">等待连接…</div></div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script>
+async function applyGCodeSettings(){const s={origin_x:parseFloat(document.getElementById('gcodeOriginX')?.value)||0,origin_y:parseFloat(document.getElementById('gcodeOriginY')?.value)||0,scale:parseFloat(document.getElementById('gcodeScale')?.value)||1,safe_z:parseFloat(document.getElementById('gcodeSafeZ')?.value)||5,max_depth:parseFloat(document.getElementById('gcodeMaxDepth')?.value)||-2,feed_rate:parseInt(document.getElementById('gcodeFeedrate')?.value)||1000};try{await fetch('/api/gcode/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)});toast('G-code设置已更新','success')}catch(e){toast('设置失败','error')}}
+</script>
+</body>
+</html>
